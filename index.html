@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI Privacy Compliance Simulator — BUS3150</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   VARIABLES
+══════════════════════════════════════════ */
+:root{
+  --bg:#EEF2F7;
+  --white:#FFFFFF;
+  --navy:#1A2744;
+  --navy-lt:#233366;
+  --slate:#334155;
+  --muted:#6B7A99;
+  --border:#DDE3EE;
+  --yellow:#FFE600;
+  --yellow-d:#E5CE00;
+  --panel:#F5F7FB;
+
+  /* Jurisdiction colours */
+  --eu:#1A56C7;
+  --eu-bg:#EFF6FF;
+  --eu-bd:#BFDBFE;
+  --eu-dark:#1E40AF;
+  --ca:#B45309;
+  --ca-bg:#FFFBEB;
+  --ca-bd:#FDE68A;
+  --ca-dark:#92400E;
+  --both-bg:#F5F3FF;
+  --both-bd:#DDD6FE;
+
+  /* Feedback colours */
+  --ok:#15803D; --ok-bg:#F0FDF4; --ok-bd:#86EFAC;
+  --warn:#B45309; --warn-bg:#FFFBEB; --warn-bd:#FCD34D;
+  --bad:#DC2626; --bad-bg:#FEF2F2; --bad-bd:#FCA5A5;
+
+  /* Option accent borders */
+  --opt1:#6366F1;
+  --opt2:#0891B2;
+  --opt3:#7C3AED;
+
+  --radius:14px;
+  --radius-sm:8px;
+  --shadow:0 2px 14px rgba(26,39,68,.09);
+  --shadow-lg:0 8px 40px rgba(26,39,68,.14);
+}
+
+/* ══════════════════════════════════════════
+   RESET + BASE
+══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:var(--bg);
+  color:var(--slate);
+  min-height:100vh;
+  line-height:1.6;
+}
+
+/* ══════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════ */
+.hdr{
+  background:var(--navy);
+  padding:0 32px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  height:58px;
+  position:sticky;top:0;z-index:300;
+  box-shadow:0 2px 18px rgba(0,0,0,.22);
+}
+.hdr::after{
+  content:'';
+  position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow-d) 100%);
+}
+.hb{display:flex;align-items:center;gap:14px}
+.hb-divider{width:1px;height:22px;background:rgba(255,255,255,.18)}
+.hb-brand{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--yellow)}
+.hb-course{font-size:11px;color:rgba(255,255,255,.42);font-family:'DM Mono',monospace}
+.hb-title{font-size:13px;color:rgba(255,255,255,.62);font-weight:600;letter-spacing:.01em}
+.hb-score-pill{
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.18);
+  color:var(--yellow);
+  font-size:12px;font-weight:800;
+  font-family:'DM Mono',monospace;
+  padding:4px 12px;border-radius:20px;
+  transition:all .3s;
+}
+
+/* ══════════════════════════════════════════
+   MAIN WRAPPER
+══════════════════════════════════════════ */
+.main{max-width:860px;margin:0 auto;padding:36px 20px 90px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes slideDown{from{opacity:0;max-height:0;transform:translateY(-8px)}to{opacity:1;max-height:400px;transform:translateY(0)}}
+
+/* ══════════════════════════════════════════
+   WELCOME SCREEN
+══════════════════════════════════════════ */
+#welcome{animation:fadeUp .55s ease}
+.wc-card{
+  background:var(--white);
+  border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  overflow:hidden;
+}
+
+/* Welcome hero */
+.wc-hero{
+  background:var(--navy);
+  padding:48px 48px 40px;
+  position:relative;
+  overflow:hidden;
+}
+.wc-hero::before{
+  content:'';
+  position:absolute;top:-60px;right:-60px;
+  width:240px;height:240px;border-radius:50%;
+  background:rgba(255,230,0,.06);
+}
+.wc-hero::after{
+  content:'';
+  position:absolute;bottom:-40px;left:40%;
+  width:160px;height:160px;border-radius:50%;
+  background:rgba(255,230,0,.04);
+}
+.wc-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--yellow);color:var(--navy);
+  font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 14px;border-radius:20px;margin-bottom:18px;
+}
+.wc-h1{font-size:32px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:10px}
+.wc-sub{font-size:15px;color:rgba(255,255,255,.60);max-width:520px}
+
+/* Regulation pills */
+.reg-pills{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.reg-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:30px;
+  font-size:13px;font-weight:700;
+  border:1.5px solid;
+}
+.reg-pill.eu{background:rgba(26,86,199,.18);border-color:rgba(96,165,250,.45);color:#93C5FD}
+.reg-pill.ca{background:rgba(180,83,9,.18);border-color:rgba(251,191,36,.35);color:#FCD34D}
+.reg-pill.gdpr-art{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.7)}
+
+/* Welcome body */
+.wc-body{padding:40px 48px}
+.wc-scenario{
+  background:var(--panel);
+  border-left:4px solid var(--yellow);
+  padding:20px 22px;
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  margin-bottom:28px;
+}
+.ws-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.ws-body{font-size:14px;line-height:1.75;color:var(--slate)}
+.ws-body strong{color:var(--navy)}
+
+/* Coverage grid */
+.cov-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:30px}
+.cov-item{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:16px 14px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.ci-icon{font-size:22px}
+.ci-label{font-size:12px;font-weight:800;color:var(--navy)}
+.ci-text{font-size:11px;color:var(--muted);line-height:1.5}
+
+.meta-row{display:flex;gap:20px;margin-bottom:30px;flex-wrap:wrap}
+.meta-chip{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+
+.btn-start{
+  background:var(--yellow);color:var(--navy);
+  border:none;border-radius:var(--radius);
+  padding:16px 34px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:800;
+  cursor:pointer;transition:all .15s;
+  display:inline-flex;align-items:center;gap:10px;
+  letter-spacing:.01em;
+}
+.btn-start:hover{background:var(--yellow-d);transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,230,0,.4)}
+.btn-start .arrow{font-size:17px;transition:transform .15s}
+.btn-start:hover .arrow{transform:translateX(3px)}
+
+/* ══════════════════════════════════════════
+   SIM SCREEN
+══════════════════════════════════════════ */
+#sim{animation:fadeUp .4s ease}
+
+/* ─ Progress stepper ─ */
+.stepper{
+  display:flex;align-items:flex-start;
+  justify-content:center;
+  margin-bottom:28px;
+  gap:0;
+}
+.step{display:flex;flex-direction:column;align-items:center;gap:6px;flex:0 0 auto}
+.step-circle{
+  width:44px;height:44px;border-radius:50%;
+  border:2.5px solid var(--border);
+  background:var(--white);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:14px;color:var(--muted);
+  transition:all .3s;position:relative;
+}
+.step.active .step-circle{
+  border-color:var(--yellow);
+  background:var(--yellow);
+  color:var(--navy);
+  box-shadow:0 0 0 6px rgba(255,230,0,.18);
+}
+.step.done .step-circle{
+  border-color:var(--navy);
+  background:var(--navy);
+  color:var(--white);
+}
+.step.done .step-circle::after{content:'✓';font-size:16px}
+.step.done .step-num{display:none}
+.step-reg{
+  font-size:10px;font-weight:800;
+  text-align:center;max-width:54px;
+  text-transform:uppercase;letter-spacing:.04em;
+  color:var(--muted);transition:color .3s;
+}
+.step.active .step-reg{color:var(--navy)}
+.step.done .step-reg{color:var(--slate)}
+.step-connector{
+  flex:1;height:2.5px;background:var(--border);
+  margin-top:20px;min-width:28px;max-width:80px;
+  transition:background .4s;
+}
+.step-connector.done{background:var(--navy)}
+
+/* ─ Decision card ─ */
+.dec-card{
+  background:var(--white);
+  border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  overflow:hidden;
+  animation:popIn .35s ease;
+}
+
+/* Jurisdiction banner */
+.jur-banner{
+  padding:14px 30px;
+  display:flex;align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.jur-left{display:flex;align-items:center;gap:10px}
+.jur-flags{display:flex;gap:8px}
+.flag-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 13px;border-radius:20px;
+  font-size:12px;font-weight:800;border:1.5px solid;
+}
+.flag-pill.eu{background:var(--eu-bg);border-color:var(--eu-bd);color:var(--eu-dark)}
+.flag-pill.ca{background:var(--ca-bg);border-color:var(--ca-bd);color:var(--ca-dark)}
+.reg-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 11px;border-radius:20px;
+  font-size:11px;font-weight:800;font-family:'DM Mono',monospace;
+  border:1.5px solid;
+}
+.reg-badge.gdpr{background:var(--eu-bg);border-color:var(--eu-bd);color:var(--eu)}
+.reg-badge.ccpa{background:var(--ca-bg);border-color:var(--ca-bd);color:var(--ca)}
+.jur-right{display:flex;gap:7px}
+.case-num{
+  font-size:12px;font-weight:700;
+  color:var(--muted);
+  font-family:'DM Mono',monospace;
+}
+
+/* Scenario section */
+.dec-body{padding:28px 30px 22px}
+.dec-topic{
+  font-size:11px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);margin-bottom:8px;
+}
+.dec-headline{
+  font-size:22px;font-weight:800;
+  color:var(--navy);line-height:1.3;margin-bottom:16px;
+}
+.dec-situation{
+  font-size:14px;line-height:1.75;color:var(--muted);
+  background:var(--panel);
+  border-left:3px solid var(--border);
+  padding:15px 18px;
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  margin-bottom:20px;
+}
+.dec-question{
+  font-size:16px;font-weight:700;
+  color:var(--navy);margin-bottom:18px;
+}
+
+/* Option cards grid */
+.opt-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+  padding:0 30px 24px;
+}
+.opt-card{
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 18px;
+  cursor:pointer;
+  transition:all .18s;
+  background:var(--white);
+  display:flex;flex-direction:column;
+  gap:8px;position:relative;
+  overflow:hidden;
+}
+.opt-card::before{
+  content:'';
+  position:absolute;top:0;left:0;bottom:0;width:4px;
+  transition:all .18s;
+}
+.opt-card:nth-child(1)::before{background:var(--opt1)}
+.opt-card:nth-child(2)::before{background:var(--opt2)}
+.opt-card:nth-child(3)::before{background:var(--opt3)}
+.opt-card:hover:not(.locked){
+  transform:translateY(-3px);
+  box-shadow:var(--shadow);
+}
+.opt-card:nth-child(1):hover:not(.locked){border-color:var(--opt1);background:#FAFAFE}
+.opt-card:nth-child(2):hover:not(.locked){border-color:var(--opt2);background:#F0FAFF}
+.opt-card:nth-child(3):hover:not(.locked){border-color:var(--opt3);background:#FAF5FF}
+.opt-card.selected-1{border-color:var(--opt1);background:#FAFAFE}
+.opt-card.selected-2{border-color:var(--opt2);background:#F0FAFF}
+.opt-card.selected-3{border-color:var(--opt3);background:#FAF5FF}
+.opt-card.locked{cursor:default;pointer-events:none}
+.opt-card.locked:not(.reveal-correct):not(.reveal-chosen){opacity:.42}
+.opt-card.reveal-correct{
+  border-color:var(--ok-bd)!important;
+  background:var(--ok-bg)!important;
+  opacity:1!important;
+}
+.opt-card.reveal-correct::before{background:var(--ok)!important}
+.opt-card.reveal-chosen-wrong{
+  border-color:var(--bad-bd)!important;
+  background:var(--bad-bg)!important;
+  opacity:1!important;
+}
+.opt-card.reveal-chosen-wrong::before{background:var(--bad)!important}
+.opt-card.reveal-chosen-risky{
+  border-color:var(--warn-bd)!important;
+  background:var(--warn-bg)!important;
+  opacity:1!important;
+}
+.opt-card.reveal-chosen-risky::before{background:var(--warn)!important}
+
+.opt-icon{font-size:26px;margin-bottom:2px}
+.opt-name{font-size:14px;font-weight:800;color:var(--navy)}
+.opt-desc{font-size:12px;color:var(--muted);line-height:1.6}
+.opt-stamp{
+  display:none;
+  margin-top:6px;
+  font-size:12px;font-weight:800;
+  align-items:center;gap:5px;
+}
+.opt-card.reveal-correct .opt-stamp{display:flex;color:var(--ok)}
+.opt-card.reveal-chosen-wrong .opt-stamp{display:flex;color:var(--bad)}
+.opt-card.reveal-chosen-risky .opt-stamp{display:flex;color:var(--warn)}
+
+/* Submit row */
+.submit-row{
+  padding:0 30px 26px;
+  display:flex;align-items:center;gap:12px;
+}
+.btn-decide{
+  background:var(--navy);color:var(--white);
+  border:none;border-radius:var(--radius);
+  padding:14px 28px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:14px;font-weight:700;
+  cursor:pointer;
+  opacity:.3;pointer-events:none;
+  transition:all .15s;
+}
+.btn-decide.on{opacity:1;pointer-events:all}
+.btn-decide.on:hover{background:#0F1C35;transform:translateY(-1px)}
+.submit-hint{font-size:12px;color:var(--muted)}
+
+/* Feedback block */
+.feedback{
+  animation:slideDown .35s ease;
+  overflow:hidden;
+  margin:0 30px 28px;
+  border-radius:var(--radius);
+  border:1.5px solid;
+}
+.feedback.ok{border-color:var(--ok-bd)}
+.feedback.warn{border-color:var(--warn-bd)}
+.feedback.bad{border-color:var(--bad-bd)}
+.fb-head{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 18px;
+  font-size:13px;font-weight:800;
+}
+.feedback.ok .fb-head{background:var(--ok-bg);color:var(--ok)}
+.feedback.warn .fb-head{background:var(--warn-bg);color:var(--warn)}
+.feedback.bad .fb-head{background:var(--bad-bg);color:var(--bad)}
+.fb-body{
+  padding:16px 18px;
+  background:var(--white);
+  font-size:13px;line-height:1.75;color:var(--slate);
+  border-top:1px solid var(--border);
+}
+.fb-key{
+  margin-top:11px;padding:11px 14px;
+  background:var(--panel);
+  border-radius:var(--radius-sm);
+  font-size:11px;font-weight:700;
+  color:var(--navy);
+  font-family:'DM Mono',monospace;
+  line-height:1.55;
+}
+.fb-key::before{content:'⚖ '}
+
+/* Next button */
+.next-row{padding:0 30px 30px;display:flex;justify-content:flex-end}
+.btn-next{
+  background:var(--yellow);color:var(--navy);
+  border:none;border-radius:var(--radius);
+  padding:13px 26px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:14px;font-weight:800;
+  cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all .15s;
+}
+.btn-next:hover{background:var(--yellow-d);transform:translateY(-1px)}
+.btn-next .arrow{transition:transform .15s}
+.btn-next:hover .arrow{transform:translateX(3px)}
+
+/* Score counter in header */
+.score-tracker{font-size:12px;font-weight:800;color:var(--yellow);font-family:'DM Mono',monospace}
+
+/* ══════════════════════════════════════════
+   RESULTS SCREEN
+══════════════════════════════════════════ */
+#results{animation:fadeUp .5s ease}
+.res-card{
+  background:var(--white);
+  border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  overflow:hidden;
+}
+
+.res-hero{
+  background:var(--navy);
+  padding:48px 48px 42px;
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.res-hero::before{
+  content:'';position:absolute;top:-80px;right:-80px;
+  width:280px;height:280px;border-radius:50%;
+  background:rgba(255,230,0,.06);
+}
+.rh-eye{
+  font-size:11px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:rgba(255,255,255,.38);
+  margin-bottom:20px;
+}
+.rh-ring{
+  width:110px;height:110px;border-radius:50%;
+  background:var(--yellow);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  margin:0 auto 22px;
+  box-shadow:0 0 0 8px rgba(255,230,0,.18);
+}
+.rhr-num{font-size:36px;font-weight:800;color:var(--navy);line-height:1}
+.rhr-den{font-size:13px;font-weight:700;color:var(--navy);opacity:.65}
+.rh-verdict{font-size:26px;font-weight:800;margin-bottom:10px}
+.rh-verdict.strong{color:#6EE7B7}
+.rh-verdict.developing{color:#FCD34D}
+.rh-verdict.review{color:#FCA5A5}
+.rh-desc{font-size:14px;color:rgba(255,255,255,.60);max-width:520px;margin:0 auto;line-height:1.75}
+
+/* Result body */
+.res-body{}
+.res-sec{padding:28px 40px;border-bottom:1px solid var(--border)}
+.res-sec:last-child{border-bottom:none}
+.rs-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:16px}
+
+/* Score bar */
+.score-segments{display:flex;gap:6px;margin-bottom:6px}
+.score-seg{
+  flex:1;height:14px;border-radius:7px;
+  background:var(--border);
+  transition:background .4s;
+  position:relative;overflow:hidden;
+}
+.score-seg.correct{background:var(--ok)}
+.score-seg.wrong{background:var(--bad)}
+.score-seg.risky{background:var(--warn)}
+.seg-labels{display:flex;gap:6px}
+.seg-label{flex:1;font-size:10px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace}
+
+/* Decision review */
+.review-list{display:flex;flex-direction:column;gap:10px}
+.rv-row{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:14px;align-items:start;
+  padding:15px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+}
+.rv-icon{font-size:22px}
+.rv-info{}
+.rv-topic{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rv-choice{font-size:13px;font-weight:700;color:var(--navy);margin-top:2px}
+.rv-verdict{font-size:11px;color:var(--muted);margin-top:2px}
+.rv-badge{
+  flex-shrink:0;width:32px;height:32px;
+  border-radius:8px;display:flex;
+  align-items:center;justify-content:center;
+  font-size:15px;
+}
+.rv-badge.ok{background:var(--ok-bg)}
+.rv-badge.warn{background:var(--warn-bg)}
+.rv-badge.bad{background:var(--bad-bg)}
+
+/* Key principles */
+.principles-list{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+.pr-item{
+  padding:15px;
+  background:var(--panel);
+  border-radius:var(--radius-sm);
+  border-left:3px solid var(--yellow);
+}
+.pr-text{font-size:13px;color:var(--slate);line-height:1.6}
+
+.btn-restart{
+  display:block;width:100%;
+  background:var(--panel);color:var(--navy);
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .15s;
+}
+.btn-restart:hover{border-color:var(--navy);background:var(--navy);color:var(--white)}
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media(max-width:680px){
+  .hdr{padding:0 18px}
+  .hb-title{display:none}
+  .main{padding:20px 12px 70px}
+  .wc-hero,.wc-body{padding:28px 22px}
+  .wc-h1{font-size:24px}
+  .cov-grid{grid-template-columns:1fr}
+  .jur-banner{padding:12px 18px;flex-wrap:wrap;gap:8px}
+  .dec-body{padding:20px 18px 16px}
+  .opt-grid{grid-template-columns:1fr;padding:0 18px 20px}
+  .submit-row{padding:0 18px 20px}
+  .feedback{margin:0 18px 20px}
+  .next-row{padding:0 18px 22px}
+  .step-reg{display:none}
+  .step-connector{max-width:28px}
+  .res-hero{padding:30px 22px 28px}
+  .res-sec{padding:22px 22px}
+  .principles-list{grid-template-columns:1fr}
+  .rv-row{grid-template-columns:auto 1fr auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SITE HEADER
+══════════════════════════════════════ -->
+<header class="hdr">
+  <div class="hb">
+    <div>
+      <div class="hb-brand">Nexford University</div>
+      <div class="hb-course">BUS3150 · Global Data Privacy</div>
+    </div>
+    <div class="hb-divider"></div>
+    <div class="hb-title">AI Privacy Compliance Simulator</div>
+  </div>
+  <div id="hdr-score" class="hb-score-pill" style="display:none">Score: <span id="score-display">0/0</span></div>
+</header>
+
+<!-- ══════════════════════════════════════
+     MAIN
+══════════════════════════════════════ -->
+<div class="main">
+
+  <!-- ─────── WELCOME ─────── -->
+  <div id="welcome">
+    <div class="wc-card">
+      <div class="wc-hero">
+        <div class="wc-badge">📋 Your Role: Compliance Advisor</div>
+        <h1 class="wc-h1">AI Privacy Compliance Simulator</h1>
+        <p class="wc-sub">Apply global privacy regulations to real AI business decisions — GDPR, CCPA/CPRA, and automated decision rights.</p>
+        <div class="reg-pills">
+          <div class="reg-pill eu">🇪🇺 GDPR &nbsp;·&nbsp; EU Residents</div>
+          <div class="reg-pill ca">☀️ CCPA/CPRA &nbsp;·&nbsp; California</div>
+          <div class="reg-pill gdpr-art">Article 22 &nbsp;·&nbsp; Automated Decisions</div>
+        </div>
+      </div>
+
+      <div class="wc-body">
+        <div class="wc-scenario">
+          <div class="ws-label">Business Scenario</div>
+          <div class="ws-body">
+            You are the Compliance Advisor at <strong>NovaAI Retail</strong> — a fast-growing AI company that uses machine learning to recommend products, personalize ads, and detect fraud.<br><br>
+            NovaAI serves customers across <strong>Europe</strong> and <strong>California</strong>. The company is facing five compliance decisions that could expose it to regulatory risk. Your job: identify the right action for each situation before NovaAI publishes its next AI system update.
+          </div>
+        </div>
+
+        <div class="cov-grid">
+          <div class="cov-item">
+            <div class="ci-icon">🌍</div>
+            <div class="ci-label">GDPR Extraterritoriality</div>
+            <div class="ci-text">When GDPR applies to companies outside Europe</div>
+          </div>
+          <div class="cov-item">
+            <div class="ci-icon">🛑</div>
+            <div class="ci-label">CCPA Opt-Out Rights</div>
+            <div class="ci-text">California users' right to stop data sale &amp; sharing</div>
+          </div>
+          <div class="cov-item">
+            <div class="ci-icon">🤖</div>
+            <div class="ci-label">Automated AI Decisions</div>
+            <div class="ci-text">User rights when AI makes significant decisions</div>
+          </div>
+          <div class="cov-item">
+            <div class="ci-icon">✅</div>
+            <div class="ci-label">Consent Transparency</div>
+            <div class="ci-text">Clear vs. bundled or hidden consent language</div>
+          </div>
+          <div class="cov-item">
+            <div class="ci-icon">📊</div>
+            <div class="ci-label">AI Training Disclosure</div>
+            <div class="ci-text">Transparency when using data for AI model training</div>
+          </div>
+          <div class="cov-item">
+            <div class="ci-icon">⚠️</div>
+            <div class="ci-label">GDPR Penalties</div>
+            <div class="ci-text">Up to €20M or 4% of global annual revenue</div>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <div class="meta-chip">⏱️ 5–7 minutes</div>
+          <div class="meta-chip">📋 5 compliance decisions</div>
+          <div class="meta-chip">🎯 Score out of 5</div>
+        </div>
+
+        <button class="btn-start" onclick="startSim()">
+          Open Compliance Desk <span class="arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────── SIM ─────── -->
+  <div id="sim" style="display:none">
+
+    <!-- Stepper -->
+    <div class="stepper" id="stepper"></div>
+
+    <!-- Decision card (JS rendered) -->
+    <div id="dec-card-wrap"></div>
+
+  </div>
+
+  <!-- ─────── RESULTS ─────── -->
+  <div id="results" style="display:none"></div>
+
+</div><!-- /main -->
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const CASES = [
+  {
+    num: 1,
+    topic: 'GDPR Jurisdiction',
+    juris: ['EU'],
+    regs: ['GDPR'],
+    headline: 'Does GDPR Apply to a US-Headquartered Company?',
+    situation: 'NovaAI is incorporated and headquartered in Austin, Texas. The legal team argues: "We are a US company — EU law does not apply to us." However, NovaAI\'s recommendation engine collects and processes personal data from customers in Germany, France, and Spain.',
+    question: 'What is the correct compliance position for NovaAI?',
+    correct: 0,
+    options: [
+      { icon:'⚖️', name:'Apply GDPR — we process EU resident data', desc:'GDPR applies to any organization that processes personal data of EU residents, regardless of where the company is located.' },
+      { icon:'🗽', name:'US law only — we are Texas-based', desc:'NovaAI is incorporated in Texas, so only US federal and state privacy law governs all our data operations.' },
+      { icon:'🖥️', name:'GDPR applies only where data is stored', desc:'Our servers are in the US, so GDPR only applies to data physically stored within EU borders.' }
+    ],
+    feedback: [
+      { type:'ok', head:'✅ Correct — GDPR Has Extraterritorial Reach',
+        body:'GDPR applies to any organization worldwide that collects or processes personal data of EU residents — regardless of where the company is based. A startup in Texas serving users in France must comply with GDPR. Non-compliance exposes NovaAI to fines up to €20 million or 4% of global annual revenue.',
+        key:'GDPR protects EU residents\' data regardless of where the processing company is located or headquartered.' },
+      { type:'bad', head:'❌ Incorrect — GDPR Is Extraterritorial',
+        body:'GDPR\'s reach extends globally. Any organization that processes personal data of EU residents is subject to GDPR, regardless of its home country. Being incorporated in Texas provides no exemption. NovaAI must comply with GDPR for all EU customer data.',
+        key:'Company location does not determine GDPR applicability — the location of the data subjects (users) does.' },
+      { type:'bad', head:'❌ Incorrect — Jurisdiction Follows Users, Not Servers',
+        body:'GDPR applicability is based on where the data subjects are located, not where the data is stored. Even if all of NovaAI\'s servers are in Austin, processing personal data belonging to EU residents in France or Germany triggers full GDPR obligations.',
+        key:'GDPR is triggered by the location of the users whose data is processed — not the physical location of servers.' }
+    ]
+  },
+  {
+    num: 2,
+    topic: 'CCPA Opt-Out Rights',
+    juris: ['CA'],
+    regs: ['CCPA/CPRA'],
+    headline: 'A California User Requests "Do Not Sell My Data"',
+    situation: 'A California-based NovaAI customer submits a formal "Do Not Sell or Share My Personal Information" request. NovaAI currently shares this customer\'s browsing and purchase data with three advertising partners for targeted campaign delivery.',
+    question: 'What action does CCPA/CPRA require NovaAI to take?',
+    correct: 1,
+    options: [
+      { icon:'📄', name:'Decline — the user accepted our Privacy Policy', desc:'The user consented to our Privacy Policy at account creation, which disclosed data sharing with advertising partners.' },
+      { icon:'✅', name:'Honor the opt-out request immediately', desc:'Stop sharing this user\'s data with all advertising partners and update data-sharing systems to reflect the opt-out.' },
+      { icon:'🎁', name:'Offer a discount to keep data-sharing active', desc:'Thank the user and offer a 10% loyalty discount as an incentive if they choose to keep their data-sharing preference unchanged.' }
+    ],
+    feedback: [
+      { type:'bad', head:'❌ Incorrect — Prior Consent Does Not Override CCPA Rights',
+        body:'Accepting a privacy policy at signup does not eliminate CCPA opt-out rights. Under CCPA/CPRA, California consumers have an ongoing right to opt out of the sale or sharing of their personal data at any time, regardless of what they agreed to at account creation. NovaAI must honor the request.',
+        key:'CCPA opt-out rights can be exercised at any time — they cannot be waived by prior acceptance of a privacy policy.' },
+      { type:'ok', head:'✅ Correct — CCPA Opt-Out Must Be Honored Promptly',
+        body:'CCPA/CPRA gives California consumers the right to opt out of the sale or sharing of their personal data. Once a user submits an opt-out request, NovaAI must stop sharing that user\'s data with advertising partners immediately. The right is ongoing and non-negotiable.',
+        key:'CCPA/CPRA focuses on the user\'s right to opt out of the sale or sharing of personal data — this right must be honored without delay.' },
+      { type:'bad', head:'❌ Incorrect — Incentives Cannot Coerce Privacy Rights',
+        body:'Offering financial incentives to discourage users from exercising their CCPA opt-out rights may be viewed as coercive under CCPA/CPRA. Users must be able to exercise privacy rights freely, without being pressured through discounts or penalties to abandon them.',
+        key:'Users must be able to exercise CCPA/CPRA privacy rights without being offered incentives to waive those rights.' }
+    ]
+  },
+  {
+    num: 3,
+    topic: 'Automated AI Decision Rights',
+    juris: ['EU'],
+    regs: ['GDPR'],
+    headline: 'EU Customer Demands Review of AI Fraud Block',
+    situation: 'NovaAI\'s fraud detection AI automatically blocks the account of a customer based in the Netherlands. The customer sends a message: "I demand to know why I was blocked and want a human being to review this decision."',
+    question: 'What does GDPR require NovaAI to do?',
+    correct: 2,
+    options: [
+      { icon:'🔒', name:'Decline — the system is proprietary', desc:'Fraud detection logic is a trade secret. We cannot share AI decision criteria or allow individuals to override automated systems.' },
+      { icon:'🔄', name:'Restore the account as a precaution', desc:'Reactivate the account to prevent a formal complaint, then have the legal team conduct a review over the next 30 days.' },
+      { icon:'👤', name:'Provide an explanation and arrange human review', desc:'Explain why the AI flagged the account in meaningful terms and have a compliance officer assess whether the automated decision was correct.' }
+    ],
+    feedback: [
+      { type:'bad', head:'❌ Incorrect — GDPR Requires Explanation and Review',
+        body:'Under GDPR Article 22, EU residents have the right not to be subject to solely automated decisions that significantly affect them — including account blocks. This includes the right to request human review and a meaningful explanation of the AI decision logic. Declining this request on grounds of proprietary technology is a direct GDPR violation.',
+        key:'GDPR Article 22 gives EU users the right to request human review and a meaningful explanation of significant automated AI decisions.' },
+      { type:'warn', head:'⚠️ Risky — Restoring Without Review Does Not Meet GDPR Obligations',
+        body:'Reactivating the account avoids a short-term complaint but does not fulfill the GDPR legal obligation. The requirement is to provide a meaningful explanation of why the AI made its decision and to conduct a genuine human review of whether it was correct. Reversing the decision without any explanation or review does not satisfy Article 22.',
+        key:'Reversing an automated decision without providing an explanation and conducting a genuine human review does not satisfy GDPR Article 22.' },
+      { type:'ok', head:'✅ Correct — Explanation and Human Review Are Required',
+        body:'GDPR Article 22 grants EU users the right to request human review and an explanation when AI makes a significant automated decision affecting them. NovaAI must provide a meaningful explanation of why the fraud system flagged the account, and a compliance officer must assess whether the AI\'s decision was appropriate.',
+        key:'When AI significantly affects an EU user, GDPR requires: a meaningful explanation of the decision and genuine human review of its correctness.' }
+    ]
+  },
+  {
+    num: 4,
+    topic: 'Consent Transparency',
+    juris: ['EU','CA'],
+    regs: ['GDPR','CCPA/CPRA'],
+    headline: 'Bundled Consent Covers Advertising and AI Profiling',
+    situation: 'NovaAI\'s current signup page has a single checkbox: "By creating an account you agree to our Terms and Privacy Policy." This single click automatically enrolls users in personalized advertising AND AI profile-building. There is no separate disclosure or choice for either use.',
+    question: 'What is the correct compliance approach to this consent design?',
+    correct: 0,
+    options: [
+      { icon:'☑️', name:'Separate consent for each distinct data use', desc:'Add individual, optional checkboxes for: personalized advertising and AI profile-building. Account creation remains separate and does not depend on these consents.' },
+      { icon:'✏️', name:'Add AI profiling text to the existing checkbox', desc:'Update the checkbox to read: "…including personalized advertising and AI profile-building." This makes all uses transparent in one place.' },
+      { icon:'📜', name:'Move disclosure to the Terms of Service', desc:'Add an AI personalization section deep in the Terms of Service. Users agree to the Terms at signup, so this covers the disclosure requirement.' }
+    ],
+    feedback: [
+      { type:'ok', head:'✅ Correct — Granular, Specific Consent Is Required',
+        body:'GDPR requires consent to be freely given, specific, informed, and unambiguous. Bundling personalized advertising and AI profiling into account creation consent is not valid under GDPR because users cannot separately accept or refuse each use. A user who just wants to create an account must be able to do so without being forced to consent to AI profiling. Each distinct data use needs its own clear consent mechanism.',
+        key:'GDPR requires granular consent — each separate data processing purpose needs its own specific, freely given, and independent consent.' },
+      { type:'bad', head:'❌ Insufficient — Expanded Text Still Bundles Consent',
+        body:'Adding more text to a single bundled checkbox does not fix the fundamental problem. GDPR requires separate, distinct consent for separate processing activities. Expanding the checkbox text still forces users to consent to AI profiling as a condition of creating an account — which is not valid under GDPR\'s requirement that consent be freely given.',
+        key:'Bundling multiple data uses into one checkbox is not valid consent under GDPR even if the text is expanded to mention each use.' },
+      { type:'warn', head:'⚠️ Risky — Terms of Service Disclosure Is Not Consent',
+        body:'Burying disclosure in long Terms of Service documents does not constitute valid consent under GDPR. Consent must be explicit, prominently displayed, and separately signalled — not implied through agreement to multi-page legal documents. This is one of the most commonly cited compliance failures in GDPR enforcement actions.',
+        key:'Consent hidden in Terms of Service does not meet the GDPR standard: freely given, specific, informed, and unambiguous.' }
+    ]
+  },
+  {
+    num: 5,
+    topic: 'AI Training Transparency',
+    juris: ['EU','CA'],
+    regs: ['GDPR','CCPA/CPRA'],
+    headline: 'Using Customer Data for AI Training Without Disclosure',
+    situation: 'The data science team plans to use all available customer browsing history, purchase behaviour, and location data to train a new AI recommendation model. NovaAI\'s current privacy notice describes data use only as "to improve our services." There is no specific mention of AI model training anywhere in the notice.',
+    question: 'What compliance steps must NovaAI take before proceeding?',
+    correct: 1,
+    options: [
+      { icon:'🏃', name:'Proceed — "improve services" covers AI training', desc:'The data was lawfully collected. "Improve our services" is broad enough to cover using data for AI model development and training.' },
+      { icon:'📢', name:'Update notice, add opt-out, assess EU consent', desc:'Disclose AI training specifically in the privacy notice, provide California users with an opt-out mechanism, and assess whether EU users require explicit new consent for this new processing purpose.' },
+      { icon:'🔵', name:'Only use data from users who have not opted out', desc:'Restrict AI training to data from users who have not previously submitted opt-out requests. No privacy notice update is needed.' }
+    ],
+    feedback: [
+      { type:'bad', head:'❌ Incorrect — Vague Language Does Not Cover New Data Uses',
+        body:'Phrases like "improve our services" are not specific enough to cover AI model training under GDPR or CCPA transparency standards. Using personal data to train AI is a distinct new processing purpose that requires specific disclosure in the privacy notice. EU and California users have the right to know what their data is being used for — "AI model training" must be explicitly stated.',
+        key:'AI systems create privacy risks when companies use consumer data for AI training without clear transparency. Specific disclosure is required — vague "improve services" language is not sufficient.' },
+      { type:'ok', head:'✅ Correct — Transparency, Opt-Out, and Consent Assessment Are All Needed',
+        body:'Using consumer data for AI training without clear transparency is a recognized privacy risk under both GDPR and CCPA. NovaAI must: (1) update the privacy notice to specifically disclose AI training as a data use; (2) provide California users with opt-out rights for this data use; and (3) assess whether EU users require explicit new consent, given that AI training is a materially new processing purpose beyond what users originally consented to.',
+        key:'AI training on consumer data requires: specific privacy notice disclosure, CCPA opt-out rights for California users, and a GDPR consent or legal basis assessment for EU users.' },
+      { type:'warn', head:'⚠️ Insufficient — Opt-Out Scope Does Not Replace Transparency',
+        body:'Limiting AI training to data from non-opted-out users does not resolve the transparency failure. The privacy notice still makes no mention of AI training, meaning all users — including those who haven\'t opted out — are completely uninformed about this data use. Both GDPR and CCPA require that organizations be transparent about what personal data is used for, not just that opt-out mechanisms are available.',
+        key:'Opt-out mechanisms do not replace the obligation to clearly disclose what personal data is being used for in the privacy notice.' }
+    ]
+  }
+];
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+const ST = {
+  idx: 0,
+  correct: 0,
+  results: [],   // [{type:'ok'|'warn'|'bad', chosenName, chosenIdx}]
+  sel: null,
+  submitted: false
+};
+
+// ══════════════════════════════════════════════════
+// START
+// ══════════════════════════════════════════════════
+function startSim() {
+  document.getElementById('welcome').style.display = 'none';
+  document.getElementById('sim').style.display = 'block';
+  document.getElementById('hdr-score').style.display = 'block';
+  buildStepper();
+  renderCase();
+}
+
+// ══════════════════════════════════════════════════
+// STEPPER
+// ══════════════════════════════════════════════════
+function buildStepper() {
+  const el = document.getElementById('stepper');
+  let h = '';
+  CASES.forEach((c, i) => {
+    const cls = i < ST.idx ? 'step done' : i === ST.idx ? 'step active' : 'step';
+    const regText = c.regs.join(' · ');
+    h += `<div class="${cls}" id="step-${i}">
+      <div class="step-circle"><span class="step-num">${c.num}</span></div>
+      <div class="step-reg">${regText}</div>
+    </div>`;
+    if (i < 4) {
+      const conCls = i < ST.idx ? 'step-connector done' : 'step-connector';
+      h += `<div class="${conCls}" id="con-${i}"></div>`;
+    }
+  });
+  el.innerHTML = h;
+}
+
+function updateStepper() {
+  CASES.forEach((_, i) => {
+    const node = document.getElementById('step-' + i);
+    if (!node) return;
+    node.className = i < ST.idx ? 'step done' : i === ST.idx ? 'step active' : 'step';
+    if (i < 4) {
+      const con = document.getElementById('con-' + i);
+      if (con) con.className = i < ST.idx ? 'step-connector done' : 'step-connector';
+    }
+  });
+  document.getElementById('score-display').textContent = ST.correct + '/' + ST.idx;
+}
+
+// ══════════════════════════════════════════════════
+// RENDER CASE
+// ══════════════════════════════════════════════════
+function renderCase() {
+  ST.sel = null;
+  ST.submitted = false;
+  updateStepper();
+
+  const c = CASES[ST.idx];
+
+  // Jurisdiction flags
+  const flagsHTML = c.juris.map(j =>
+    `<div class="flag-pill ${j.toLowerCase()}">${j === 'EU' ? '🇪🇺 European Union' : '☀️ California'}</div>`
+  ).join('');
+
+  // Regulation badges
+  const badgesHTML = c.regs.map(r => {
+    const cls = r.startsWith('GDPR') ? 'gdpr' : 'ccpa';
+    return `<div class="reg-badge ${cls}">${r}</div>`;
+  }).join('');
+
+  // Options
+  let optHTML = '';
+  c.options.forEach((o, i) => {
+    optHTML += `
+      <div class="opt-card" id="oc-${i}" onclick="pickOpt(${i})">
+        <div class="opt-icon">${o.icon}</div>
+        <div class="opt-name">${o.name}</div>
+        <div class="opt-desc">${o.desc}</div>
+        <div class="opt-stamp" id="os-${i}"></div>
+      </div>`;
+  });
+
+  const isLast = ST.idx === CASES.length - 1;
+
+  document.getElementById('dec-card-wrap').innerHTML = `
+    <div class="dec-card">
+      <div class="jur-banner">
+        <div class="jur-left">
+          <div class="jur-flags">${flagsHTML}</div>
+        </div>
+        <div class="jur-right">
+          ${badgesHTML}
+          <div class="case-num">Case ${c.num} of 5</div>
+        </div>
+      </div>
+      <div class="dec-body">
+        <div class="dec-topic">${c.topic}</div>
+        <h2 class="dec-headline">${c.headline}</h2>
+        <div class="dec-situation">${c.situation}</div>
+        <div class="dec-question">${c.question}</div>
+      </div>
+      <div class="opt-grid">${optHTML}</div>
+      <div class="submit-row">
+        <button class="btn-decide" id="btn-decide" onclick="submitCase()">Submit Decision</button>
+        <span class="submit-hint" id="sub-hint">Select one of the three options above</span>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════
+// PICK OPTION
+// ══════════════════════════════════════════════════
+function pickOpt(n) {
+  if (ST.submitted) return;
+  ST.sel = n;
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById('oc-' + i);
+    el.className = 'opt-card' + (i === n ? ' selected-' + (n + 1) : '');
+  }
+  document.getElementById('btn-decide').classList.add('on');
+  document.getElementById('sub-hint').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════
+// SUBMIT CASE
+// ══════════════════════════════════════════════════
+function submitCase() {
+  if (ST.sel === null || ST.submitted) return;
+  ST.submitted = true;
+
+  const c   = CASES[ST.idx];
+  const sel = ST.sel;
+  const fb  = c.feedback[sel];
+  const isCorrect = (sel === c.correct);
+  const isRisky   = (fb.type === 'warn');
+
+  if (isCorrect) ST.correct++;
+
+  ST.results.push({
+    type: fb.type,
+    chosenName: c.options[sel].name,
+    chosenIdx: sel,
+    correctIdx: c.correct
+  });
+
+  // Reveal cards
+  for (let i = 0; i < 3; i++) {
+    const card = document.getElementById('oc-' + i);
+    const stamp = document.getElementById('os-' + i);
+    card.classList.add('locked');
+    if (i === c.correct) {
+      card.classList.add('reveal-correct');
+      stamp.innerHTML = '✅ Best Answer';
+    } else if (i === sel && !isCorrect) {
+      card.classList.add(isRisky ? 'reveal-chosen-risky' : 'reveal-chosen-wrong');
+      stamp.innerHTML = isRisky ? '⚠️ Risky Choice' : '❌ Incorrect';
+    }
+  }
+
+  // Hide submit row
+  document.getElementById('btn-decide').style.display = 'none';
+  document.getElementById('sub-hint').style.display = 'none';
+
+  // Build feedback
+  const card = document.querySelector('.dec-card');
+  const submitRow = document.querySelector('.submit-row');
+
+  const fbEl = document.createElement('div');
+  fbEl.className = 'feedback ' + fb.type;
+  fbEl.innerHTML = `
+    <div class="fb-head"><span>${fb.type === 'ok' ? '✅' : fb.type === 'warn' ? '⚠️' : '❌'}</span> ${fb.head}</div>
+    <div class="fb-body">
+      ${fb.body}
+      <div class="fb-key">${fb.key}</div>
+    </div>`;
+  card.insertBefore(fbEl, submitRow);
+
+  // Next / Results button
+  const nextEl = document.createElement('div');
+  nextEl.className = 'next-row';
+  const isLast = ST.idx === CASES.length - 1;
+  nextEl.innerHTML = isLast
+    ? `<button class="btn-next" onclick="showResults()">View Assessment Report <span class="arrow">→</span></button>`
+    : `<button class="btn-next" onclick="nextCase()">Next Decision <span class="arrow">→</span></button>`;
+  card.appendChild(nextEl);
+
+  updateStepper();
+}
+
+// ══════════════════════════════════════════════════
+// NEXT CASE
+// ══════════════════════════════════════════════════
+function nextCase() {
+  ST.idx++;
+  renderCase();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════════════
+// RESULTS
+// ══════════════════════════════════════════════════
+function showResults() {
+  document.getElementById('sim').style.display = 'none';
+
+  const score = ST.correct;
+  let verdict, vClass, vDesc;
+  if (score >= 4) {
+    verdict = 'Strong Compliance Judgment';
+    vClass  = 'strong';
+    vDesc   = 'You correctly identified the right compliance action in most situations. You understood GDPR\'s extraterritorial reach, CCPA opt-out obligations, automated decision rights, consent transparency requirements, and AI training disclosure rules. This reflects the judgment expected of a compliance professional managing AI privacy risk.';
+  } else if (score >= 2) {
+    verdict = 'Developing Compliance Judgment';
+    vClass  = 'developing';
+    vDesc   = 'You identified some compliance requirements correctly but misjudged others. The most common gaps: assuming company location limits GDPR reach, or treating vague consent language and informal disclosures as sufficient. Strong compliance requires both legal accuracy and operational implementation.';
+  } else {
+    verdict = 'Needs More Review';
+    vClass  = 'review';
+    vDesc   = 'Several decisions left NovaAI with significant regulatory exposure. Key principles to revisit: GDPR applies wherever EU residents\' data is processed, CCPA opt-out rights cannot be waived, and AI training requires specific privacy notice disclosure. Data privacy is now a board-level legal risk — not just an IT concern.';
+  }
+
+  // Segments
+  const segColors = ST.results.map(r =>
+    r.type === 'ok' ? 'correct' : r.type === 'warn' ? 'risky' : 'wrong'
+  );
+  const segHTML = segColors.map((cls, i) =>
+    `<div class="score-seg ${cls}"></div>`
+  ).join('');
+  const segLabelHTML = CASES.map((c, i) =>
+    `<div class="seg-label">Case ${i+1}</div>`
+  ).join('');
+
+  // Review rows
+  let rvHTML = '';
+  CASES.forEach((c, i) => {
+    const r = ST.results[i];
+    rvHTML += `
+      <div class="rv-row">
+        <div class="rv-icon">${c.options[r.chosenIdx].icon}</div>
+        <div class="rv-info">
+          <div class="rv-topic">Case ${i+1} · ${c.topic}</div>
+          <div class="rv-choice">${r.chosenName}</div>
+          <div class="rv-verdict">${c.feedback[r.chosenIdx].head.replace(/^[✅⚠️❌]\s*/,'')}</div>
+        </div>
+        <div class="rv-badge ${r.type}">
+          ${r.type === 'ok' ? '✅' : r.type === 'warn' ? '⚠️' : '❌'}
+        </div>
+      </div>`;
+  });
+
+  // Key principles
+  const principles = [
+    'GDPR applies extraterritorially — any company processing EU residents\' data must comply, regardless of location.',
+    'GDPR penalties reach up to €20 million or 4% of global annual revenue — data privacy is a board-level risk.',
+    'CCPA/CPRA gives California users the right to opt out of the sale or sharing of their personal data at any time.',
+    'GDPR Article 22 gives EU users the right to request human review and an explanation of significant automated AI decisions.',
+    'Consent must be freely given, specific, informed, and unambiguous — bundled or hidden consent is not valid under GDPR.',
+    'AI training on customer data requires specific transparency in the privacy notice — vague service-improvement language is insufficient.'
+  ];
+
+  const el = document.getElementById('results');
+  el.innerHTML = `
+    <div class="res-card">
+      <div class="res-hero">
+        <div class="rh-eye">Compliance Assessment Report · BUS3150</div>
+        <div class="rh-ring">
+          <div class="rhr-num">${score}</div>
+          <div class="rhr-den">/ 5</div>
+        </div>
+        <div class="rh-verdict ${vClass}">${verdict}</div>
+        <div class="rh-desc">${vDesc}</div>
+      </div>
+      <div class="res-body">
+        <div class="res-sec">
+          <div class="rs-label">Compliance Score Overview</div>
+          <div class="score-segments">${segHTML}</div>
+          <div class="seg-labels">${segLabelHTML}</div>
+        </div>
+        <div class="res-sec">
+          <div class="rs-label">Decision Review</div>
+          <div class="review-list">${rvHTML}</div>
+        </div>
+        <div class="res-sec">
+          <div class="rs-label">Key Regulatory Principles</div>
+          <div class="principles-list">
+            ${principles.map(p=>`<div class="pr-item"><div class="pr-text">${p}</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="res-sec">
+          <button class="btn-restart" onclick="restartSim()">↺ Restart Simulation</button>
+        </div>
+      </div>
+    </div>`;
+
+  el.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════════════
+// RESTART
+// ══════════════════════════════════════════════════
+function restartSim() {
+  ST.idx = 0;
+  ST.correct = 0;
+  ST.results = [];
+  ST.sel = null;
+  ST.submitted = false;
+
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('hdr-score').style.display = 'block';
+  document.getElementById('sim').style.display = 'block';
+
+  buildStepper();
+  renderCase();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
